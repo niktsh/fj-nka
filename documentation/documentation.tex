@@ -1,0 +1,359 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[slovak]{babel}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{amssymb}
+\usepackage{amsmath}
+
+% Nastavenie titulnej strany
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{1cm}
+    \Large{\textbf{Technická univerzita v Košiciach}\\
+    Fakulta elektrotechniky a informatiky}\\
+    \vfill
+    \large{Formálne jazyky}\\
+    \large{Dokumentácia k obhajobe zadania}
+    \vfill
+    \begin{flushleft}
+        Meno Priezvisko\\
+        Akademický rok: 2024/2025\\
+        Študijný program: Informatika
+    \end{flushleft}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Formulácia zadania}
+
+\subsection{Zadanie}
+Generátor konečnostavových automatov
+
+Cieľom zadania je implenentovať jednoduchý generátor konečnostavových automatov (NKA) zo zadaného regulérneho výrazu využitím metódy syntaktickej analýzy zhora nadol pomocou rekurzívneho zostupu. Pri vypracovaní zadania nie je povolené použiť žiadny existujúci generátor jazykových procesorov.
+
+\subsection{Vstup}
+Na vstupe sa očakáva ľubovoľný reťazec znakov reprezentujúci regulérny výraz v štandardnej notácii používanej v rámci predmetu.
+
+\subsection{Výstup}
+Program bude mať nasledujúce výstupy:
+\begin{itemize}
+    \item Grafická reprezentácia stromu odvodenia pre zadaný regulérny výraz (na vykreslenie možno použiť externé knižnice),
+    \item Plne funkčná programová implenentácia nedeterministického konečnostavového akceptora zodpovedajúceho zadanému regulérnemu výrazu.
+\end{itemize}
+
+\subsection{Ukážka}
+\begin{lstlisting}[language=bash, basicstyle=\small\ttfamily]
+(.venv) PS C:\Users\Samuel\Desktop\regular> py main.py
+Enter regular expression: {ab|c}
+Derivation tree:
+  regular
+    |
+ alternative
+    |
+ sequence
+    |
+ element
+  |---------|---------|
+<LCBRA>   regular   <RCBRA>
+            |
+       alternative
+       |-----|-----|
+    sequence <PIPE> sequence
+    |     |          |
+ element element   element
+   |       |          |
+<SYMBOL,a> <SYMBOL,b> <SYMBOL,c>
+
+File nka.py was generated
+\end{lstlisting}
+\subsection{Podklady}
+
+Nutnou súčasťou obhajoby zadania je odovzdanie dokumentácie vypracovanej v typografickom systéme, ktorá by mala obsahovať tieto časti:
+
+\begin{itemize}
+    \item titulná strana (titul: \textbf{Formálne jazyky}, podtitul: \textbf{Dokumentácia k obhajobe zadania}, meno, priezvisko, akademický rok, študijný program),
+    \item obsah s číslami strán,
+    \item formulácia zadania,
+    \item vypracovanie zadania, súčasťou ktorej by mali byť nasledujúce informácie:
+    \begin{itemize}
+        \item opis architektúry riešenia,
+        \item gramatika jazyka regulárnych výrazov,
+        \item podrobný postup implenentácie,
+        \item ukážka vstupu (regulárny výraz), prezentácia výsledkov programu,
+        \item príklady použitia vygenerovaných konečnostavových akceptorov pri akceptácii/neakceptácii reťazcov,
+        \item s akými problémami ste sa v priebehu implenentácie zadania stretli, ako ste ich vyriešili,
+        \item čo sa Vám na zadaní páčilo alebo nepáčilo.
+    \end{itemize}
+    \item vyhodnotenie a záver zadania, kde skonštatujete, čo sa Vám podarilo/nepodarilo implenentovať, čo je urobené navyše a chceli by ste na to upozorniť.
+\end{itemize}
+
+Kostru dokumentácie si môžete stiahnuť tu.
+
+\vspace{0.5cm}
+
+Zadanie odovzdajte do repozitára pomocou Git-u najneskôr do začiatku 12. cvičenia. Pridaný obsah má mať nasledujúcu štruktúru:
+
+\begin{verbatim}
+zadanie1/
+    src/
+    README.txt
+    documentation/
+\end{verbatim}
+
+Adresár \texttt{src} obsahuje zdrojové kódy vášho riešenia, pričom štruktúra tohto adresára by mala zodpovedať konvenciám vybraného kompilačného nástroja.  
+Súbor \texttt{README.txt} obsahuje gramatiku jazyka regulérnych výrazov v tvare EBNF.  
+Adresár \texttt{documentation} obsahuje zdrojové kódy k vašej dokumentácii spolu s vygenerovaným PDF súborom \texttt{documentation.pdf}.
+
+
+\section{Vypracovanie zadania}
+
+\subsection{Opis architektúry riešenia}
+Architektúra riešenia je navrhnutá tak, aby efektívne spracovala vstupný regulárny výraz a následne generovala nedeterministický konečný automat (NKA). Celý proces sa skladá z dvoch hlavných fáz: prvou je syntaktická analýza regulárneho výrazu a vytvorenie grafickej reprezentácie stromu odvodenia, a druhou je generovanie nedeterministického konečného automatu na základe tohto stromu.
+
+Riešenie je modulárne a zahŕňa tieto hlavné časti:
+
+\begin{itemize}
+    \item \textbf{Lexer (Lexikálny analyzátor)}: Tento modul zodpovedá za lexikálnu analýzu vstupného reťazca regulárneho výrazu. Lexer rozdeľuje reťazec na jednotlivé tokeny, ktoré predstavujú základné symboly (ako sú operátory, symboly, zátvorky, atď.). Výstupom je sekvencia tokenov, ktorá slúži ako vstup pre ďalšie spracovanie.
+    
+    \item \textbf{Parser (Syntaxný analyzátor)}: Parser vykonáva syntaktickú analýzu reťazca tokenov a vytvára syntaktické (odvodené) stromy. Tento strom reprezentuje hierarchickú štruktúru regulárneho výrazu na základe definovanej gramatiky. Parser využíva metódu zhora nadol pomocou rekurzívneho zostupu, ktorá analyzuje výrazy v rámci syntaktickej štruktúry.
+
+    \item \textbf{Syntaktický (odvodený) strom}: Po analýze pomocou parsera sa vytvorí syntaktické strom, ktorý zachytáva hierarchickú štruktúru regulárneho výrazu. Tento strom slúži na ďalšie spracovanie a generovanie NKA. V rámci zadania je povinné vizualizovať tento strom pre lepšie pochopenie štruktúry výrazu.
+
+    \item \textbf{Generátor NKA (Nedeterministický konečný automat)}: Na základe syntaktického stromu parser vytvára nedeterministický konečný automat (NKA), ktorý je schopný akceptovať alebo odmietať reťazce na základe pravidiel definovaných regulárnym výrazom. NKA je reprezentovaný ako množina stavov s prechodmi medzi nimi na základe prijatých symbolov alebo $\varepsilon$-prechodov.
+
+\end{itemize}
+
+
+Celý proces je rozdelený na dve hlavné fázy:
+\begin{enumerate}
+    \item \textbf{Vytvorenie stromu odvodenia}: V prvej fáze je regulárny výraz analyzovaný pomocou syntaktickej analýzy a je vybudovaný strom odvodenia, ktorý zobrazuje štruktúru výrazu.
+    \item \textbf{Generovanie NKA}: Na základe tohto stromu sa následne generuje nedeterministický konečný automat, ktorý je plne funkčný a dokáže akceptovať alebo neakceptovať reťazce podľa zadaného regulárneho výrazu.
+\end{enumerate}
+
+\subsection{Gramatika jazyka regulárnych výrazov}
+
+Jazyk regulárnych výrazov je definovaný pomocou nasledujúcej gramatiky, ktorá používa zjednodušený zápis, ako sa používa v tomto predmete:
+
+\begin{itemize}
+    \item \textbf{Prázdny reťazec} - $\epsilon$ \\
+    V zápise: $\epsilon$, v implementáciách sa často používa $\varepsilon$.
+    
+    \item \textbf{Symbol} - $a$ \\
+    Zápis: $a$, v implementáciách sa používajú jednotlivé znaky ako $a$, $b$, atď.
+    
+    \item \textbf{Postupnosť (zoskupenie)} - $R$ \\
+    Zápis: $R$, kde $R$ je regulárny výraz.
+    
+    \item \textbf{Alternatíva (a alebo b)} - $R|R$ \\
+    Zápis: $R|R$, kde $|$ označuje alternatívu (napríklad $a|b$ znamená, že výraz môže byť buď $a$, alebo $b$).
+    
+    \item \textbf{Tranzitívny uzáver (opakovanie nula alebo viackrát)} - $\{R\}$ \\
+    Zápis: $\{R\}$, kde $\{\}$ označuje opakovanie výrazu nulakrát alebo viackrát.
+    
+    \item \textbf{Pozitívny uzáver (jeden alebo viac opakovaní)} - $R\{R\}$ \\
+    Zápis: $R\{R\}$, kde $R\{R\}$ označuje opakovanie výrazu aspoň raz.
+    
+    \item \textbf{Voliteľnosť (nula alebo jedenkrát)} - $[R]$ \\
+    Zápis: $[R]$, kde $[]$ znamená, že daný výraz je voliteľný (môže sa objaviť nula alebo raz).
+\end{itemize}
+
+\subsection{Podrobný postup implementácie}
+
+\textbf{Podrobný postup implementácie pre lexer.py}
+
+\textbf{Definícia typov tokenov:} V triede \texttt{TokenType} sú definované rôzne typy tokenov, ktoré môžeme očakávať v regulárnom výraze:
+\begin{itemize}
+    \item \textbf{SYMBOL} - symboly (napr. písmená, číslice),
+    \item \textbf{PIPE} - operátor alternatívy (\texttt{|}),
+    \item \textbf{LCBRA, RCBRA} - ľavá a pravá zložená zátvorka (\texttt{\{} , \texttt{\}}),
+    \item \textbf{LBRACK, RBRACK} - ľavá a pravá hranatá zátvorka (\texttt{[} , \texttt{]}),
+    \item \textbf{LPAREN, RPAREN} - ľavá a pravá okrúhla zátvorka (\texttt{(} , \texttt{)}),
+    \item \textbf{EPSILON} - prázdny reťazec (\(\varepsilon\)),
+    \item \textbf{EOF} - koniec súboru.
+\end{itemize}
+
+\textbf{Trieda Token:} Táto trieda reprezentuje jeden token. Každý token má typ a voliteľnú hodnotu (napr. symbol alebo zátvorka). Metóda \texttt{\_\_repr\_\_} umožňuje pekné zobrazenie tokenu pri ladění.
+
+\textbf{Trieda Lexer:}
+
+\begin{itemize}
+    \item \textbf{Iniciácia:} Trieda \texttt{Lexer} prijíma reťazec regulárneho výrazu a nastaví aktuálnu pozíciu a znak.
+    \item \textbf{Metóda advance:} Posunie pozíciu na ďalší znak.
+    \item \textbf{Metóda get\_next\_token:} Získava nasledujúci token zo vstupného reťazca:
+    \begin{itemize}
+        \item Ignoruje biele znaky,
+        \item Identifikuje operátory, zátvorky a symboly,
+        \item Ak narazí na neplatný znak, vyvolá výnimku.
+        \item Na konci reťazca vráti token typu \texttt{EOF}.
+    \end{itemize}
+\end{itemize}
+
+\textbf{Podrobný postup implementácie pre parser.py a syntax tree.py}
+
+\textbf{Definícia uzlov:}
+V súbore \texttt{parser.py} definujeme triedy uzlov pre rôzne komponenty regulárnych výrazov, ktoré môžu zahŕňať alternatívy, sekvencie, skupiny a symboly. Tieto triedy slúžia ako základ pre syntaktickú analýzu regulárnych výrazov. Hlavné triedy uzlov sú:
+\begin{itemize}
+    \item \textbf{RegularNode} - Reprezentuje celkový regulárny výraz.
+    \item \textbf{AlternativeNode} - Reprezentuje alternatívu (operátor \texttt{|}).
+    \item \textbf{SequenceNode} - Reprezentuje sekvenciu, ktorá zoskupuje podvýrazy.
+    \item \textbf{ElementNode} - Reprezentuje element, ktorý môže byť symbol alebo iný výrazu (napr. skupina).
+    \item \textbf{SymbolNode} - Reprezentuje symbol (napr. písmeno alebo číslica).
+    \item \textbf{BracedGroupNode} - Reprezentuje skupinu v zložených zátvorkách (\texttt{\{\}}).
+    \item \textbf{BracketGroupNode} - Reprezentuje skupinu v hranatých zátvorkách (\texttt{[ ]}).
+    \item \textbf{ParenGroupNode} - Reprezentuje skupinu v okrúhlych zátvorkách (\texttt{( )}).
+    \item \textbf{EpsilonNode} - Reprezentuje prázdny reťazec (epsilon).
+\end{itemize}
+
+\textbf{Parser (Trieda \texttt{Parser}):} 
+Trieda \texttt{Parser} vykonáva syntaktickú analýzu regulárneho výrazu a generuje syntaktický strom pomocou rekurzívneho zostupu. Každý typ syntaktickej jednotky je spracovaný pomocou špecifickej metódy.
+
+\textbf{SyntaxTree (Trieda \texttt{SyntaxNode}):}
+Trieda \texttt{SyntaxNode} používa knižnicu \texttt{anytree} na reprezentáciu a vizualizáciu syntaktického stromu. Funkcia \texttt{build\_ast} rekurzívne prechádza parse strom a vytvára zodpovedajúce uzly. Funkcia \texttt{print\_ast} vykresľuje syntaktický strom do textovej formy.
+
+\textbf{Podrobný postup implementácie pre generátor NKA}
+
+\textbf{Trieda NKA:} Trieda \texttt{NKA} reprezentuje nedeterministický konečný automat. Uchováva množinu stavov, počiatočný stav, konečné stavy a prechody medzi stavmi. Pre každý stav generuje jedinečné číslo a pre každý prechod (vrátane epsilon-prechodov) uchováva mapovanie medzi stavmi a symbolmi.
+
+\textbf{Funkcia \texttt{build\_nka:}} Táto funkcia generuje NKA zo syntaktického stromu regulárneho výrazu. Vytvára stavy a prechody na základe rôznych typov uzlov v syntaktickom strome. Po vykonaní analýzy nastaví počiatočný stav a konečné stavy.
+
+\textbf{Funkcia \texttt{build\_from\_node:}} Rekurzívne spracováva uzly syntaktického stromu:
+\begin{itemize}
+    \item \textbf{Sekvencia:} Spojí podvýrazy so zápisom epsilon-prechodov medzi nimi.
+    \item \textbf{Alternatívy:} Vytvára počiatočný stav s prechodmi do dvoch podvýrazov.
+    \item \textbf{Symboly:} Pre každý symbol vytvára prechod medzi dvoma stavmi.
+    \item \textbf{Zátvorky:} Spracováva skupiny výrazu so zodpovedajúcimi prechodmi.
+\end{itemize}
+
+\textbf{Generovanie kódu pre NKA:} Funkcia \texttt{generate\_nka\_file} generuje Python kód, ktorý simuluje správanie NKA. Tento kód:
+\begin{itemize}
+    \item Vytvára prechody pre každý stav a symbol.
+    \item Spracováva epsilon-prechody pred a po čítaní slova.
+    \item Pre každé slovo sa aktualizujú stavy na základe prechodov, a slovo je akceptované, ak sa dosiahne konečný stav.
+\end{itemize}
+
+\textbf{Podrobný postup implementácie pre main.py}
+
+\textbf{Hlavná funkcia:} V súbore \texttt{main.py} sa nachádza hlavná funkcia, ktorá interaguje so všetkými predchádzajúcimi modulmi (lexer, parser, syntax tree, nka generator). Funkcia vykonáva nasledovné kroky:
+
+\begin{itemize}
+    \item \textbf{Získanie regulárneho výrazu:} Užívateľ zadá regulárny výraz, ktorý je spracovaný pomocou lexera a parsera.
+    \item \textbf{Vytvorenie syntaktického stromu:} Funkcia \texttt{parse} v triede \texttt{Parser} vytvorí syntaktický strom pre daný regulárny výraz.
+    \item \textbf{Výpis derivácie stromu:} Funkcia \texttt{print\_ast} vytlačí deriváciu regulárneho výrazu v podobe stromu.
+    \item \textbf{Generovanie NKA:} Použitím funkcie \texttt{build\_nka} sa generuje NKA (Nedeterministický konečný automat) na základe syntaktického stromu.
+    \item \textbf{Generovanie súboru \texttt{nka.py}:} Vytvára sa Python súbor, ktorý obsahuje kód pre NKA vrátane funkcie na kontrolu, či je slovo akceptované automatóm.
+\end{itemize}
+
+\textbf{Generovanie súboru \texttt{nka.py}:} Vygenerovaný súbor obsahuje:
+\begin{itemize}
+    \item Funkciu \texttt{is\_accepted}, ktorá skontroluje, či je slovo akceptované na základe prechodov a epsilon-prechodov.
+    \item Funkciu \texttt{main}, ktorá umožňuje užívateľovi zadať slová a overiť ich akceptáciu automatom.
+\end{itemize}
+
+
+\subsection{Ukážka vstupu a prezentácia výsledkov}
+
+\textbf{Zadanie vstupu:} 
+Program očakáva, že používateľ zadá regulárny výraz. Tento výraz je následne spracovaný lexerom, parserom na vytvorenie derivačného stromu a generovanie nedeterministického konečného automatu (NKA).
+
+\textbf{Príklad zadania:}
+\begin{verbatim}
+Enter regular expression: {ab|c}
+\end{verbatim}
+
+\textbf{Výpis derivačného stromu:}
+
+Program po parsovaní regulárneho výrazu vypíše jeho derivačný strom v textovej podobe, ktorý reprezentuje štruktúru výrazu.
+
+\textbf{Príklad spustenia \texttt{main.py}:}
+
+\begin{verbatim}
+Enter regular expression: {ab|c}
+
+Derivation tree:
+regular
+  sequence
+    element
+      LCBRA {
+      regular
+        alternative
+          sequence
+            element
+              SYMBOL a
+            element
+              SYMBOL b
+          PIPE |
+          sequence
+            element
+              SYMBOL c
+      RCBRA }
+
+File nka.py was generated!
+\end{verbatim}
+
+
+\textbf{Generovanie súboru \texttt{nka.py}:} 
+Po vytvorení NKA sa automaticky vygeneruje nový súbor \texttt{nka.py}, ktorý obsahuje:
+\begin{itemize}
+    \item Definíciu NKA vrátane všetkých stavov a prechodov,
+    \item Funkciu \texttt{is\_accepted}, ktorá rozhodne, či dané slovo patrí do jazyka akceptovaného automatom,
+    \item Hlavnú slučku, ktorá umožňuje opakovane zadávať slová na overenie, pričom príkaz \texttt{quit} ukončí program.
+\end{itemize}
+
+\textbf{Príklad spustenia \texttt{nka.py}:}
+\begin{verbatim}
+Enter input word: ab
+Word 'ab' is ACCEPTED!
+
+Enter input word: abb
+Word 'abb' is NOT ACCEPTED!
+
+Enter input word: abab
+Word 'abab' is ACCEPTED!
+
+Enter input word: c
+Word 'c' is ACCEPTED!
+
+Enter input word: quit
+\end{verbatim}
+
+\textbf{Zhrnutie:} 
+Používateľ má možnosť zadať regulárny výraz, vizualizovať jeho derivačný strom, automaticky vytvoriť súbor obsahujúci NKA a následne testovať rôzne vstupné slová, pričom program indikuje, či boli akceptované alebo zamietnuté.
+
+\subsection{Problémy a ich riešenie}
+
+\textbf{Práca s Unicode znakmi v LaTeX:}  
+Pri dokumentovaní výstupu derivácie syntaktického stromu vznikol problém s použitím špeciálnych Unicode znakov, ktoré nie sú podporované v prostredí \texttt{verbatim}. Tento problém bol vyriešený nahradením znakov jednoduchým odsadzovaním pomocou medzier, čím sa zabezpečila kompatibilita s PDF výstupom.
+
+\textbf{Správne generovanie prechodov v NKA:}  
+Počas generovania automatického súboru \texttt{nka.py} bolo potrebné zabezpečiť, aby všetky prechody vrátane epsilon-prechodov boli správne spracované. Spočiatku sa niektoré prechody nezapisovali korektne, čo bolo spôsobené chybným ošetrovaním množín stavov. Riešením bolo správne ošetrenie typov (samostatné spracovanie stavov a množín stavov) v generátore.
+
+\subsection{Hodnotenie zadania}
+
+\textbf{Čo sa páčilo:}  
+Implementácia zadania umožnila prehĺbiť porozumenie regulárnym výrazom a ich spracovaniu prostredníctvom lexikálnej a syntaktickej analýzy. Praktická realizácia generovania NKA a jeho následné využitie na overovanie slov ukázala, ako sa teoretické poznatky dajú efektívne aplikovať v praxi.
+
+\textbf{Čo by sa dalo zlepšiť:}  
+Výsledný kód by mohol byť ešte viac optimalizovaný z hľadiska efektivity, najmä pri spracovaní epsilon-prechodov a generovaní súboru s automatickým kódom. Okrem toho by bolo možné pridať ďalšie príklady na testovanie rôznych prípadov regulačných výrazov.
+
+\textbf{Záver:}  
+Celkovo hodnotím zadanie ako veľmi prínosné. Umožnilo mi nielen pochopiť spracovanie regulárnych výrazov na teoretickej úrovni, ale aj prakticky si vyskúšať tvorbu automatov.
+
+
+\section{Vyhodnotenie a záver}
+
+V tomto projekte sme úspešne implementovali spracovanie regulárnych výrazov pomocou lexikálnej a syntaktickej analýzy, vytvorenie stromu a následné generovanie nedeterministického konečného automatu (NKA). Výsledný nástroj umožňuje automatickú tvorbu programu, ktorý dokáže overiť, či dané slovo patrí jazyku definovanému regulárnym výrazom.
+
+Počas implementácie sme si prehĺbili znalosti o formálnych jazykoch, parseroch a automatoch, čo sú základné piliere v oblasti teoretickej informatiky a návrhu kompilátorov.
+
+Vzhľadom na zadanie a jeho štruktúru nevidíme veľa možností, ako by bolo možné ho výrazne zlepšiť alebo rozšíriť bez toho, aby sa zásadne menila jeho náročnosť alebo rozsah. Zadanie je dobre navrhnuté na precvičenie dôležitých teoretických aj praktických schopností.
+
+Celkovo projekt prispel k lepšiemu pochopeniu práce s regulárnymi výrazmi, automatmi a procesom parsovania, čo sú kľúčové koncepty v oblasti formálnych jazykov a kompilátorov.
+
+\end{document}
